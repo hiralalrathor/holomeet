@@ -22,8 +22,8 @@ video{width:100%;background:#000;display:block;object-fit:cover}#pv{border-radiu
 #vr{position:fixed;inset:0;z-index:20;background:#0b0f17}#vr button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:2}#vrh{position:absolute;top:16px;left:14px;z-index:2;color:var(--mut);font-size:13px;max-width:60vw}
 @media(max-width:700px){#grid{display:flex!important;flex-direction:column;overflow:auto}#C{flex:none;height:42vh}.rail{flex-direction:row!important;flex:none;height:110px;overflow-x:auto}.rail .tile{flex:0 0 150px}#bar #bVr{margin-left:0}}
 #kn{position:fixed;top:56px;right:14px;z-index:8;display:flex;flex-direction:column;gap:6px}#kn>div{background:var(--card);padding:10px;border-radius:10px;display:flex;gap:6px;align-items:center}
-#wb{position:fixed;left:14px;right:14px;top:56px;bottom:76px;background:var(--card);border-radius:12px;padding:10px;z-index:7;display:flex;flex-direction:column;gap:8px;align-items:center;min-height:0}
-#wc{background:#fff;border-radius:8px;touch-action:none;width:min(100%,calc((100vh - 220px)*16/9));aspect-ratio:16/9;height:auto;cursor:crosshair}
+#wb{position:fixed;left:14px;right:14px;top:56px;bottom:76px;background:var(--card);border-radius:12px;padding:10px;z-index:25;display:flex;flex-direction:column;gap:8px;align-items:center;min-height:0}
+#wbox{position:relative;width:min(100%,calc((100vh - 230px)*16/9));aspect-ratio:16/9;background:#fff;border-radius:8px;overflow:hidden}#wbox canvas{position:absolute;inset:0;width:100%;height:100%}#wc{touch-action:none;cursor:crosshair}#wpg[hidden]{display:none}
 </style></head><body>
 <div id="pre"><h1>Ready to join?</h1><p class="mut">Meeting <b id="pcode"></b></p><video id="pv" autoplay muted playsinline></video>
 <div class="row" style="margin:10px 0"><button class="g mic">🎙 Mic on</button><button class="g cam">📷 Camera on</button></div>
@@ -35,7 +35,9 @@ video{width:100%;background:#000;display:block;object-fit:cover}#pv{border-radiu
 <div id="rx" class="pop" hidden></div><div id="ppl" class="pop" hidden></div><div id="cap"></div><div id="toast"></div>
 <div id="vr" hidden><span id="vrh">Drag to look around. Wearing a headset? Put it on to enter full VR.</span><button class="off" id="vrx">✕ Exit VR</button></div>
 <div id="pl" class="pop" hidden></div><div id="kn"></div>
-<div id="wb" hidden><canvas id="wc" width="960" height="540"></canvas><div class="row" style="flex:none;align-items:center"><input type="color" id="wcol" value="#111111" style="flex:0;width:50px;padding:2px"><button class="g" id="wcl">Clear</button><button class="g" id="wbx">Close</button></div></div>
+<div id="wb" hidden><div id="wbox"><canvas id="wbg" width="960" height="540"></canvas><canvas id="wc" width="960" height="540"></canvas></div>
+<div class="row" style="flex:none;align-items:center;flex-wrap:wrap"><input type="color" id="wcol" value="#111111" style="flex:0;width:50px;padding:2px"><button class="g" id="wfile">📎 Add file</button><input type="file" id="wf" hidden accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv">
+<span id="wpg" hidden style="display:flex;gap:6px;align-items:center"><button class="g" id="wprev">◀</button><span id="wpn"></span><button class="g" id="wnext">▶</button></span><button class="g" id="wrm">Remove file</button><button class="g" id="wcl">Clear drawing</button><button class="g" id="wbx">Close</button></div></div>
 <div id="fxp" hidden><div class="chips" id="c2"></div></div>
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -194,14 +196,15 @@ $('#bVr').onclick=async()=>{try{await openVr()}catch(e){toast('VR mode unavailab
 // ---------- more features: waiting room, polls, whiteboard, timer, shortcuts ----------
 let polls=[],wrOn=false,t0=0,unread=0,wbAuto=0,wd=null,wcol='#111111';
 function extra2(){
-  socket.on('vready',d=>{t0=Date.now();wrOn=!!d.wr;polls=d.polls||[]});
+  socket.on('vready',d=>{t0=Date.now();wrOn=!!d.wr;polls=d.polls||[];loadBoard(d.board)});
   socket.on('vwait',()=>{$('#msg').textContent='Waiting for the host to let you in…';$('#join').disabled=true});
   socket.on('vdenied',()=>{alert('The host did not admit you to this meeting.');location='home.html'});
   socket.on('vwrstate',v=>{wrOn=v;renderPeople();toast('Waiting room '+(v?'on':'off'))});
   socket.on('vknock',d=>{const e=document.createElement('div'),s=document.createElement('span');s.textContent=d.name+' wants to join';
     const mkb=(t,ok)=>{const b=document.createElement('button');b.textContent=t;b.className=ok?'':'g';b.onclick=()=>{socket.emit('vadmit',d.sid,ok);e.remove()};return b};e.append(s,mkb('Admit',true),mkb('Deny',false));$('#kn').append(e);toast(d.name+' is waiting')});
   socket.on('vpolls',l=>{const nw=l.length>polls.length;polls=l;if(!$('#pl').hidden)renderPolls();else if(nw)toast('New poll: '+l[l.length-1].q)});
-  socket.on('vdraw',d=>{if(d.clear){wx.clearRect(0,0,960,540);return}wseg(d.a,d.b,d.c);if(!wbAuto&&$('#wb').hidden){wbAuto=1;$('#wb').hidden=false;toast(d.from+' is drawing on the whiteboard')}});
+  socket.on('vdraw',d=>{if(d.clear){wx.clearRect(0,0,960,540);return}wseg(d.a,d.b,d.c);wnotice(d.from)});
+  socket.on('vbg',d=>{wdoc=null;$('#wpg').hidden=true;showBg(d.img);if(d.img)wnotice(d.from,'shared a file on the whiteboard')});
   socket.on('vchat',()=>{if($('#side').hidden){unread++;$('#bChat').textContent='💬 '+unread}})}
 function renderPolls(){const p=$('#pl');p.innerHTML='';const h=document.createElement('b');h.textContent='Polls';p.append(h);
   polls.forEach(o=>{const d=document.createElement('div'),t=document.createElement('div'),tot=Object.keys(o.votes).length;t.textContent=o.q+' · '+o.by;t.style.fontWeight='600';d.append(t);
@@ -212,13 +215,53 @@ function renderPolls(){const p=$('#pl');p.innerHTML='';const h=document.createEl
 $('#bPoll').onclick=()=>{renderPolls();$('#pl').hidden=!$('#pl').hidden;$('#ppl').hidden=$('#rx').hidden=true};
 ['#bPpl','#bRx'].forEach(s=>$(s).addEventListener('click',()=>$('#pl').hidden=true));
 $('#bChat').addEventListener('click',()=>{unread=0;$('#bChat').textContent='💬'});
-const wc=$('#wc'),wx=wc.getContext('2d');wx.lineCap='round';wx.lineWidth=4;
+const wc=$('#wc'),wx=wc.getContext('2d'),wgx=$('#wbg').getContext('2d');wx.lineCap='round';wx.lineWidth=4;let wLast=0,wdoc=null,wpage=0;
 function wseg(a,b,c){wx.strokeStyle=c;wx.beginPath();wx.moveTo(a[0]*960,a[1]*540);wx.lineTo(b[0]*960,b[1]*540);wx.stroke()}
 const wp=e=>{const r=wc.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
 wc.onpointerdown=e=>{wd=wp(e);wc.setPointerCapture(e.pointerId)};wc.onpointerup=()=>wd=null;
 wc.onpointermove=e=>{if(!wd)return;const p=wp(e);wseg(wd,p,wcol);socket.emit('vdraw',{a:wd,b:p,c:wcol});wd=p};
+function showBg(url){wgx.fillStyle='#fff';wgx.fillRect(0,0,960,540);wx.clearRect(0,0,960,540);if(!url)return;const i=new Image();i.onload=()=>{const k=Math.min(960/i.width,540/i.height);wgx.drawImage(i,(960-i.width*k)/2,(540-i.height*k)/2,i.width*k,i.height*k)};i.src=url}
+showBg(null);
+function loadBoard(b){if(!b)return;showBg(b.bg);(b.strokes||[]).forEach(t=>wseg(t.a,t.b,t.c))}
+function wnotice(from,msg){const gap=Date.now()-wLast;wLast=Date.now();if($('#wb').hidden&&(gap>15000||msg)){$('#wb').hidden=false;toast(from+' '+(msg||'is drawing on the whiteboard'))}}
 $('#bWb').onclick=()=>{$('#wb').hidden=!$('#wb').hidden};$('#wbx').onclick=()=>$('#wb').hidden=true;
 $('#wcl').onclick=()=>{wx.clearRect(0,0,960,540);socket.emit('vdraw',{clear:1})};$('#wcol').oninput=e=>wcol=e.target.value;
+// ---- add a file to the whiteboard: it is turned into page images that everyone sees and can draw on ----
+const LIB={},CD='https://cdnjs.cloudflare.com/ajax/libs/';
+const lib=u=>LIB[u]||(LIB[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('could not load a helper library'));document.head.append(s)}));
+const mkc=()=>{const c=document.createElement('canvas');c.width=960;c.height=540;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,960,540);return[c,g]};
+function wrapT(g,t,x,y,w,lh){let l='';for(const word of String(t).split(' ')){const tt=l?l+' '+word:word;if(g.measureText(tt).width>w&&l){g.fillText(l,x,y);y+=lh;l=word}else l=tt}g.fillText(l,x,y);return y+lh}
+const unesc=t=>t.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+async function loadFile(f){
+  if(f.size>25e6)return toast('File is too large (25 MB max).');
+  try{toast('Preparing '+f.name+'…');const ext=f.name.toLowerCase().split('.').pop();let d;
+    if((f.type.startsWith('image/')&&f.type!=='image/svg+xml')||['png','jpg','jpeg','gif','webp'].includes(ext)){
+      const i=new Image();await new Promise((ok,no)=>{i.onload=ok;i.onerror=()=>no(new Error('image not readable'));i.src=URL.createObjectURL(f)});
+      d={n:1,render:async()=>{const[c,g]=mkc(),k=Math.min(960/i.width,540/i.height);g.drawImage(i,(960-i.width*k)/2,(540-i.height*k)/2,i.width*k,i.height*k);return c}}}
+    else if(ext==='pdf'){await lib(CD+'pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=CD+'pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+      d={n:pdf.numPages,render:async k=>{const pg=await pdf.getPage(k+1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(960/v0.width,540/v0.height)}),[c,g]=mkc(),t=document.createElement('canvas');t.width=v.width;t.height=v.height;
+        await pg.render({canvasContext:t.getContext('2d'),viewport:v}).promise;g.drawImage(t,(960-v.width)/2,(540-v.height)/2);return c}}}
+    else if(ext==='docx'){await lib(CD+'mammoth/1.6.0/mammoth.browser.min.js');await lib(CD+'html2canvas/1.4.1/html2canvas.min.js');
+      const r=await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()}),div=document.createElement('div');
+      div.style.cssText='position:fixed;left:-10000px;top:0;width:900px;background:#fff;color:#111;padding:30px;font:16px/1.5 sans-serif';div.innerHTML=r.value;document.body.append(div);
+      const big=await html2canvas(div,{backgroundColor:'#fff'});div.remove();const ph=big.width*9/16;
+      d={n:Math.max(1,Math.ceil(big.height/ph)),render:async k=>{const[c,g]=mkc();g.drawImage(big,0,k*ph,big.width,ph,0,0,960,540);return c}}}
+    else if(ext==='pptx'){await lib(CD+'jszip/3.10.1/jszip.min.js');const z=await JSZip.loadAsync(await f.arrayBuffer()),sl=[];
+      const names=Object.keys(z.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a,b)=>a.match(/\d+/)[0]-b.match(/\d+/)[0]);
+      for(const k of names){const x=await z.files[k].async('string');sl.push([...x.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>unesc(m[1])))}
+      d={n:sl.length||1,render:async k=>{const[c,g]=mkc(),t=sl[k]||[];g.fillStyle='#111';g.font='bold 40px sans-serif';let y=wrapT(g,t[0]||'(empty slide)',50,90,860,48)+30;g.font='26px sans-serif';
+        for(const l of t.slice(1)){if(y>510)break;y=wrapT(g,'• '+l,60,y,850,34)}return c}}}
+    else if(['txt','md','csv','log','json'].includes(ext)||f.type.startsWith('text/')){const t=(await f.text()).slice(0,20000),[,g0]=mkc(),lines=[];g0.font='20px monospace';
+      t.split(/\r?\n/).forEach(p=>{let l='';for(const ch of p){if(g0.measureText(l+ch).width>900){lines.push(l);l=ch}else l+=ch}lines.push(l)});
+      d={n:Math.max(1,Math.ceil(lines.length/20)),render:async k=>{const[c,g]=mkc();g.fillStyle='#111';g.font='20px monospace';lines.slice(k*20,k*20+20).forEach((l,i)=>g.fillText(l,30,45+i*25));return c}}}
+    else return toast('Unsupported file. Use an image, PDF, DOCX, PPTX or text file (save .doc / .ppt as PDF first).');
+    wdoc=d;wpage=0;await sharePage()}
+  catch(e){toast('Could not open the file: '+e.message)}}
+async function sharePage(){const c=await wdoc.render(wpage),img=c.toDataURL('image/jpeg',.82);showBg(img);socket.emit('vbg',{img});$('#wpg').hidden=wdoc.n<2;$('#wpn').textContent=(wpage+1)+' / '+wdoc.n}
+$('#wfile').onclick=()=>$('#wf').click();$('#wf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadFile(f)};
+$('#wprev').onclick=()=>{if(wdoc&&wpage>0){wpage--;sharePage()}};$('#wnext').onclick=()=>{if(wdoc&&wpage<wdoc.n-1){wpage++;sharePage()}};
+$('#wrm').onclick=()=>{wdoc=null;$('#wpg').hidden=true;showBg(null);socket.emit('vbg',{img:null})};
 setInterval(()=>{if(!t0)return;const s=((Date.now()-t0)/1000)|0,z=n=>String(n).padStart(2,'0');$('#tm').textContent='⏱ '+z(s/3600|0)+':'+z(s/60%60|0)+':'+z(s%60)},1000);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey||$('#call').hidden)return;
   const sel={m:'.mic',v:'.cam',h:'#bHand',c:'#bChat',w:'#bWb'}[e.key.toLowerCase()];if(sel){const b=document.querySelector('#bar '+sel);b&&b.click()}});

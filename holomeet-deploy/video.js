@@ -33,27 +33,37 @@ module.exports = (app, io, iceServers, redis) => {
   }));
   app.post('/api/guest', limit(30), h(async (q, s) => s.json(issue(clean(q.body.name) || 'Guest', 'guest', 'g' + crypto.randomBytes(4).toString('hex')))));
   app.post('/api/rooms', limit(60), (q, s) => {
-    if (!verify((q.headers.authorization || '').slice(7))) return s.status(401).json({ error: 'Please sign in first.' });
+    const me = verify((q.headers.authorization || '').slice(7)); if (!me) return s.status(401).json({ error: 'Please sign in first.' });
     const L = 'abcdefghijkmnpqrstuvwxyz', r = n => Array.from({ length: n }, () => L[crypto.randomInt(L.length)]).join('');
-    s.json({ code: r(3) + '-' + r(4) + '-' + r(3) });
+    const code = r(3) + '-' + r(4) + '-' + r(3); owners.set(code, me.uid); if (owners.size > 5000) owners.delete(owners.keys().next().value);
+    s.json({ code });
   });
-  const hosts = new Map(), waiting = new Set(), pending = new Map(), polls = new Map();
+  const hosts = new Map(), openRooms = new Set(), owners = new Map(), pending = new Map(), polls = new Map(), boards = new Map();
+  const knock = (r, hostSid) => { const hs = io.sockets.sockets.get(hostSid); if (!hs) return;
+    for (const [id, ps] of pending) if (ps.data.pend && ps.data.pend.r === r) hs.emit('vknock', { sid: id, name: ps.data.pend.u.name }); };
   io.on('connection', sock => {
     const isHost = () => hosts.get(sock.data.vroom) === sock.id;
     const members = r => [...(io.sockets.adapter.rooms.get(r) || [])].map(id => ({ sid: id, name: io.sockets.sockets.get(id).data.vname }));
+    const board = r => { if (!boards.has(r)) boards.set(r, { bg: null, strokes: [] }); return boards.get(r); };
     const enter = (u, r, others) => {
-      sock.data.vroom = r; sock.data.vname = u.name; sock.join(r); if (!others.length) hosts.set(r, sock.id);
-      sock.emit('vready', { sid: sock.id, peers: others, ice: iceServers, host: hosts.get(r), wr: waiting.has(r), polls: polls.get(r) || [] });
+      sock.data.vroom = r; sock.data.vname = u.name; sock.join(r);
+      const asHost = !others.length || owners.get(r.slice(2)) === u.uid; // the person who created the meeting is always host
+      if (asHost) { hosts.set(r, sock.id); if (others.length) sock.to(r).emit('vhost', sock.id); }
+      sock.emit('vready', { sid: sock.id, peers: others, ice: iceServers, host: hosts.get(r), wr: !openRooms.has(r), polls: polls.get(r) || [], board: boards.get(r) || null });
       sock.to(r).emit('vjoined', { sid: sock.id, name: u.name });
+      if (asHost) knock(r, sock.id);
     };
     sock.data.enter = enter;
     sock.on('vjoin', ({ token, code } = {}) => {
       const u = verify(token); if (!u || !/^[a-z0-9-]{3,24}$/.test(String(code))) return sock.emit('verr', 'Please sign in again.');
-      const r = 'v:' + code, others = members(r);
-      if (others.length >= 8) return sock.emit('verr', 'This meeting is full (8 people max).');
-      if (waiting.has(r) && others.length) { // waiting room: host must admit
+      const r = 'v:' + code, others = members(r), owner = owners.get(String(code)), isOwner = owner === u.uid;
+      if (others.length >= 8 && !isOwner) return sock.emit('verr', 'This meeting is full (8 people max).');
+      // everyone except the meeting creator must be admitted by the host (unless the host turned the waiting room off)
+      const wait = isOwner ? false : others.length ? !openRooms.has(r) : !!owner;
+      if (wait) {
         sock.data.pend = { u, r }; pending.set(sock.id, sock); sock.emit('vwait');
-        const hs = io.sockets.sockets.get(hosts.get(r)); if (hs) hs.emit('vknock', { sid: sock.id, name: u.name }); return;
+        const hs = io.sockets.sockets.get(hosts.get(r)); if (others.length && hs) hs.emit('vknock', { sid: sock.id, name: u.name });
+        return;
       }
       enter(u, r, others);
     });
@@ -63,7 +73,10 @@ module.exports = (app, io, iceServers, redis) => {
       if (ok === false) return t.emit('vdenied');
       const others = members(r); if (others.length >= 8) return t.emit('verr', 'This meeting is full (8 people max).'); t.data.enter(u, r, others);
     });
-    sock.on('vwr', on => { if (isHost()) { const r = sock.data.vroom; if (on) waiting.add(r); else waiting.delete(r); io.to(r).emit('vwrstate', !!on); } });
+    sock.on('vwr', on => {
+      if (!isHost()) return; const r = sock.data.vroom; if (on) openRooms.delete(r); else openRooms.add(r); io.to(r).emit('vwrstate', !!on);
+      if (!on) for (const [id, ps] of [...pending]) if (ps.data.pend && ps.data.pend.r === r) { pending.delete(id); const pu = ps.data.pend.u; ps.data.pend = null; ps.data.enter(pu, r, members(r)); }
+    });
     sock.on('vpoll', ({ q, opts } = {}) => {
       const r = sock.data.vroom; if (!r) return; q = String(q || '').slice(0, 120);
       opts = (Array.isArray(opts) ? opts : []).map(o => String(o).slice(0, 60)).filter(Boolean).slice(0, 6); if (!q || opts.length < 2) return;
@@ -74,9 +87,16 @@ module.exports = (app, io, iceServers, redis) => {
       if (p && Number.isInteger(i) && i >= 0 && i < p.opts.length) { p.votes[sock.id] = i; io.to(r).emit('vpolls', polls.get(r)); }
     });
     sock.on('vdraw', d => {
-      const r = sock.data.vroom; if (!r || !d) return; if (d.clear) return sock.to(r).emit('vdraw', { clear: 1 });
+      const r = sock.data.vroom; if (!r || !d) return;
+      if (d.clear) { board(r).strokes = []; return sock.to(r).emit('vdraw', { clear: 1 }); }
       const n = v => Math.min(1, Math.max(0, +v || 0)); if (!Array.isArray(d.a) || !Array.isArray(d.b) || !/^#[0-9a-f]{6}$/i.test(String(d.c))) return;
-      sock.to(r).emit('vdraw', { a: [n(d.a[0]), n(d.a[1])], b: [n(d.b[0]), n(d.b[1])], c: d.c, from: sock.data.vname });
+      const st = { a: [n(d.a[0]), n(d.a[1])], b: [n(d.b[0]), n(d.b[1])], c: d.c }, b = board(r);
+      if (b.strokes.length < 8000) b.strokes.push(st); sock.to(r).emit('vdraw', Object.assign({ from: sock.data.vname }, st));
+    });
+    sock.on('vbg', d => { // a file page (or null to remove) shown behind the whiteboard drawing, for everyone
+      const r = sock.data.vroom; if (!r || !d) return; const img = d.img;
+      if (img !== null && !(typeof img === 'string' && img.length < 4e6 && /^data:image\/(jpeg|png|webp);base64,/.test(img))) return;
+      const b = board(r); b.bg = img; b.strokes = []; sock.to(r).emit('vbg', { img, from: sock.data.vname });
     });
     sock.on('vsig', ({ to, data }) => io.to(to).emit('vsig', { from: sock.id, data }));
     sock.on('vchat', t => sock.data.vroom && sock.to(sock.data.vroom).emit('vchat', { from: sock.data.vname, text: String(t).slice(0, 500) }));
@@ -90,7 +110,7 @@ module.exports = (app, io, iceServers, redis) => {
       if (hosts.get(r) === sock.id) { const rest = [...(io.sockets.adapter.rooms.get(r) || [])];
         if (rest.length) { hosts.set(r, rest[0]); io.to(r).emit('vhost', rest[0]);
           for (const [id, ps] of pending) if (ps.data.pend && ps.data.pend.r === r) io.sockets.sockets.get(rest[0]).emit('vknock', { sid: id, name: ps.data.pend.u.name }); }
-        else { hosts.delete(r); waiting.delete(r); polls.delete(r); } }
+        else { hosts.delete(r); openRooms.delete(r); polls.delete(r); boards.delete(r); } }
     });
   });
 };

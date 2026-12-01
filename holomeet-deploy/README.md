@@ -7,3 +7,4 @@ Meeting extras: host controls (mute all, remove), emoji reactions, live captions
 Meeting layout: host in the centre, participants around it. VR mode shows the same layout as a 3D room (WebXR headsets or drag-to-look on any screen).
 More: waiting room (host admits), polls, shared whiteboard, meeting timer, unread chat badge, keyboard shortcuts (M mic, V camera, H hand, C chat, W board), auth rate limiting.
 More: waiting room (host admits), polls, shared whiteboard, meeting timer, unread chat badge, keyboard shortcuts (M mic, V camera, H hand, C chat, W board), auth rate limiting.
+Whiteboard: add image/PDF/DOCX/PPTX(text)/text files that everyone can see and draw on. Joining needs host approval (waiting room on by default); the meeting creator is always host.

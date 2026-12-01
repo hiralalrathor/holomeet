@@ -1,7 +1,7 @@
 // HoloMeet signalling + state server: Express, Socket.IO, optional Redis (TTL room state)
 const express = require('express'), http = require('http'), { Server } = require('socket.io');
 const app = express(); app.use(express.static(__dirname + '/public'));
-const srv = http.createServer(app), io = new Server(srv);
+const srv = http.createServer(app), io = new Server(srv, { maxHttpBufferSize: 6e6 });
 let redis = null;
 if (process.env.REDIS_URL) { try { redis = new (require('ioredis'))(process.env.REDIS_URL); } catch (e) { console.log('Redis unavailable, using memory'); } }
 const mem = new Map(), byId = new Map(), TTL = 6 * 3600, key = r => 'holo:board:' + r;
