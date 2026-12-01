@@ -4,7 +4,7 @@ body{height:100vh;overflow:hidden}#pre{max-width:560px;margin:4vh auto;padding:0
 video{width:100%;background:#000;display:block;object-fit:cover}#pv{border-radius:14px;aspect-ratio:16/9;transform:scaleX(-1)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0}.chips button{padding:7px 11px;font-size:13px}
 #call{display:flex;height:100vh}#main{flex:1;display:flex;flex-direction:column;min-width:0}
-#top{padding:8px 14px;display:flex;gap:10px;align-items:center}#grid{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));grid-auto-rows:minmax(0,1fr);gap:8px;padding:8px;overflow:auto}
+#top{padding:8px 14px;display:flex;gap:10px;align-items:center}#grid{flex:1;min-height:0;display:grid;gap:8px;padding:8px}
 .tile{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:140px}.tile video{height:100%}.tile.me video{transform:scaleX(-1)}.tile.scr video{object-fit:contain}
 .nm{position:absolute;left:8px;bottom:8px;background:#0009;padding:2px 8px;border-radius:6px;font-size:13px}.ic{position:absolute;right:8px;bottom:8px;font-size:18px}
 .av{display:none;position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;background:#5f6368;font-size:38px;align-items:center;justify-content:center}.off .av{display:flex}.off video{opacity:0}
@@ -12,20 +12,30 @@ video{width:100%;background:#000;display:block;object-fit:cover}#pv{border-radiu
 #side{width:300px;background:var(--card);display:flex;flex-direction:column;padding:10px}#log{flex:1;overflow:auto}#log div{margin:6px 0;word-break:break-word}#log b{color:var(--ac)}
 #fxp{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--card);padding:10px;border-radius:12px;max-width:94vw;z-index:5}
 .pop{position:fixed;bottom:76px;right:14px;background:var(--card);padding:12px;border-radius:12px;z-index:5;min-width:220px;display:flex;flex-direction:column;gap:6px}#rx{flex-direction:row;flex-wrap:wrap;min-width:0}
-.tile{cursor:pointer}.tile.spk{outline:3px solid var(--ac)}.tile.pin{grid-column:1/-1}
+.tile{cursor:pointer}.tile.spk{outline:3px solid var(--ac)}.tile.host{box-shadow:0 0 0 2px #fbbc04}.tile.host .nm::after{content:' 👑'}
 .fl{position:absolute;bottom:30px;font-size:34px;animation:up 2.2s ease-out forwards;pointer-events:none}@keyframes up{to{transform:translateY(-140px);opacity:0}}
 #cap{display:none;position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#000b;padding:8px 14px;border-radius:8px;max-width:90vw;z-index:4}
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .3s;z-index:9;pointer-events:none}
 @media(max-width:700px){#side{position:fixed;inset:0;width:auto;z-index:6}}
+#bar{justify-content:flex-start}#bar button{padding:9px 12px}#bar #bVr{margin-left:auto;background:#1a3a5c;color:#fff;border:2px solid var(--ac)}
+.rail{display:flex;gap:8px;min-width:0;min-height:0}#L,#R{flex-direction:column}#C{display:flex;min-width:0;min-height:0}#C .tile,.rail .tile{flex:1;min-width:0;min-height:0}.tile video{position:absolute;inset:0}
+#vr{position:fixed;inset:0;z-index:20;background:#0b0f17}#vr button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:2}#vrh{position:absolute;top:16px;left:14px;z-index:2;color:var(--mut);font-size:13px;max-width:60vw}
+@media(max-width:700px){#grid{display:flex!important;flex-direction:column;overflow:auto}#C{flex:none;height:42vh}.rail{flex-direction:row!important;flex:none;height:110px;overflow-x:auto}.rail .tile{flex:0 0 150px}#bar #bVr{margin-left:0}}
+#kn{position:fixed;top:56px;right:14px;z-index:8;display:flex;flex-direction:column;gap:6px}#kn>div{background:var(--card);padding:10px;border-radius:10px;display:flex;gap:6px;align-items:center}
+#wb{position:fixed;left:14px;right:14px;top:56px;bottom:76px;background:var(--card);border-radius:12px;padding:10px;z-index:7;display:flex;flex-direction:column;gap:8px;align-items:center;min-height:0}
+#wc{background:#fff;border-radius:8px;touch-action:none;width:min(100%,calc((100vh - 220px)*16/9));aspect-ratio:16/9;height:auto;cursor:crosshair}
 </style></head><body>
 <div id="pre"><h1>Ready to join?</h1><p class="mut">Meeting <b id="pcode"></b></p><video id="pv" autoplay muted playsinline></video>
 <div class="row" style="margin:10px 0"><button class="g mic">🎙 Mic on</button><button class="g cam">📷 Camera on</button></div>
 <p class="mut" style="margin:6px 0">Background</p><div class="chips" id="c1"></div><div class="mut" id="msg"></div>
 <div class="row"><button id="join">Join now</button><button class="g" onclick="location='home.html'">Back</button></div></div>
-<div id="call" hidden><div id="main"><div id="top"><b id="ccode"></b><button class="g" id="copy">📋 Copy link</button><span class="mut" id="cnt"></span></div><div id="grid"></div>
-<div id="bar"><button class="mic">🎙</button><button class="cam">📷</button><button id="bShare">🖥 Present</button><button id="bHand">✋</button><button id="bFx">✨ Effects</button><button id="bRx">😊</button><button id="bCc">CC</button><button id="bRec">⏺ Record</button><button id="bPpl">👥</button><button id="bChat">💬</button><button id="bLeave" class="off">Leave</button></div></div>
+<div id="call" hidden><div id="main"><div id="top"><b id="ccode"></b><button class="g" id="copy">📋 Copy link</button><span class="mut" id="cnt"></span><span class="mut" id="tm"></span></div><div id="grid"><div id="L" class="rail"></div><div id="C"></div><div id="R" class="rail"></div><div id="B" class="rail"></div></div>
+<div id="bar"><button class="mic">🎙</button><button class="cam">📷</button><button id="bShare">🖥 Present</button><button id="bHand">✋</button><button id="bFx">✨ Effects</button><button id="bRx">😊</button><button id="bCc">CC</button><button id="bRec">⏺ Record</button><button id="bPpl">👥</button><button id="bPoll">📊</button><button id="bWb">🎨</button><button id="bChat">💬</button><button id="bLeave" class="off">Leave</button><button id="bVr">🥽 VR mode</button></div></div>
 <div id="side" hidden><div id="log"></div><input id="ci" placeholder="Send a message" maxlength="500"></div></div>
 <div id="rx" class="pop" hidden></div><div id="ppl" class="pop" hidden></div><div id="cap"></div><div id="toast"></div>
+<div id="vr" hidden><span id="vrh">Drag to look around. Wearing a headset? Put it on to enter full VR.</span><button class="off" id="vrx">✕ Exit VR</button></div>
+<div id="pl" class="pop" hidden></div><div id="kn"></div>
+<div id="wb" hidden><canvas id="wc" width="960" height="540"></canvas><div class="row" style="flex:none;align-items:center"><input type="color" id="wcol" value="#111111" style="flex:0;width:50px;padding:2px"><button class="g" id="wcl">Clear</button><button class="g" id="wbx">Close</button></div></div>
 <div id="fxp" hidden><div class="chips" id="c2"></div></div>
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -80,10 +90,10 @@ $('#bHand').onclick=()=>{hand=!hand;refresh();sendState()};
 $('#bFx').onclick=()=>{$('#fxp').hidden=!$('#fxp').hidden};$('#bChat').onclick=()=>{$('#side').hidden=!$('#side').hidden};
 // ---------- tiles ----------
 function tile(id,name,cls){if(tiles[id])return tiles[id];const d=document.createElement('div');d.className='tile '+(cls||'');d.innerHTML='<video autoplay playsinline></video><b class="av"></b><span class="nm"></span><span class="ic"></span>';
-  d.querySelector('.nm').textContent=name;d.querySelector('.av').textContent=(name||'?')[0].toUpperCase();d.onclick=()=>{const was=d.classList.contains('pin');$$('.tile.pin').forEach(x=>x.classList.remove('pin'));if(!was)d.classList.add('pin')};$('#grid').append(d);
+  d.querySelector('.nm').textContent=name;d.querySelector('.av').textContent=(name||'?')[0].toUpperCase();d.onclick=()=>{const was=d.classList.contains('pin');$$('.tile.pin').forEach(x=>x.classList.remove('pin'));if(!was)d.classList.add('pin');layout()};$('#C').append(d);
   tiles[id]={d,v:d.querySelector('video'),ic:d.querySelector('.ic')};count();return tiles[id]}
 function drop(id){if(tiles[id]){tiles[id].d.remove();delete tiles[id]}count()}
-const count=()=>$('#cnt').textContent=Object.keys(tiles).filter(k=>!k.endsWith('-s')).length+' in meeting';
+const count=()=>{$('#cnt').textContent=Object.keys(tiles).filter(k=>!k.endsWith('-s')).length+' in meeting';layout()};
 // ---------- WebRTC mesh ----------
 function bind(pc){const t=pc.getTransceivers();t.forEach(x=>x.direction='sendrecv');pc.sa=t[0].sender;pc.cv=t[1].sender;pc.sv=t[2].sender;
   if(mic)pc.sa.replaceTrack(mic);if(curV)pc.cv.replaceTrack(curV);if(screenTrack)pc.sv.replaceTrack(screenTrack)}
@@ -136,16 +146,81 @@ $('#bRec').onclick=async()=>{if(mr)return mr.stop();
     mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(ch,{type:'video/webm'}));a.download='holomeet-'+code+'.webm';a.click();mr=null;$('#bRec').classList.remove('off');$('#bRec').textContent='⏺ Record';toast('Recording saved to your downloads')};
     s.getVideoTracks()[0].onended=()=>mr&&mr.stop();mr.start();$('#bRec').classList.add('off');$('#bRec').textContent='⏹ Stop';
     socket.emit('vchat','🔴 started recording on their device');addLog('You','🔴 started recording on your device')}catch(e){mr=null}};
-function renderPeople(){const p=$('#ppl');p.innerHTML='';const h=document.createElement('div');h.className='mut';h.textContent='People in this meeting';p.append(h);
+function renderPeople(){layout();const p=$('#ppl');p.innerHTML='';const h=document.createElement('div');h.className='mut';h.textContent='People in this meeting';p.append(h);
   const row=(id,n)=>{const d=document.createElement('div');d.className='row';d.style.alignItems='center';const s=document.createElement('span');s.textContent=n+((id==='me'?mySid:id)===hostSid?' 👑':'');d.append(s);
     if(mySid===hostSid&&id!=='me'){const b=document.createElement('button');b.className='g';b.textContent='Remove';b.style.flex='0';b.onclick=()=>socket.emit('vkick',id);d.append(b)}p.append(d)};
   row('me',U.name+' (You)');Object.keys(names).forEach(id=>row(id,names[id]));
-  if(mySid&&mySid===hostSid){const b=document.createElement('button');b.textContent='🔇 Mute everyone';b.onclick=()=>{socket.emit('vmuteall');toast('Everyone was muted')};p.append(b)}}
+  if(mySid&&mySid===hostSid){const b=document.createElement('button');b.textContent='🔇 Mute everyone';b.onclick=()=>{socket.emit('vmuteall');toast('Everyone was muted')};const w=document.createElement('button');w.className='g';w.textContent='🚪 Waiting room: '+(wrOn?'on':'off');w.onclick=()=>socket.emit('vwr',!wrOn);p.append(b,w)}}
 $('#bPpl').onclick=()=>{renderPeople();$('#ppl').hidden=!$('#ppl').hidden;$('#rx').hidden=true};
-function extra(){socket.on('vreact',d=>fl(d.sid,d.e));socket.on('vcap',d=>ccOn&&cap(d.from,d.text));
+function extra(){extra2();socket.on('vreact',d=>fl(d.sid,d.e));socket.on('vcap',d=>ccOn&&cap(d.from,d.text));
   socket.on('vhost',s=>{hostSid=s;renderPeople();if(s===mySid)toast('You are now the host')});
   socket.on('vmute',()=>{micOn=false;if(mic)mic.enabled=false;refresh();sendState();toast('The host muted everyone')});
   socket.on('vkicked',()=>{alert('The host removed you from this meeting.');$('#bLeave').click()})}
 function saveRecent(){try{const r=JSON.parse(localStorage.getItem('hm_recent')||'[]').filter(x=>x.code!==code);r.unshift({code,t:Date.now()});localStorage.setItem('hm_recent',JSON.stringify(r.slice(0,5)))}catch(e){}}
+// ---------- stage layout (host centre, others around) + VR mode ----------
+function plan(){const ids=Object.keys(tiles);if(!ids.length)return null;const hostId=hostSid===mySid?'me':hostSid;
+  const center=ids.find(i=>tiles[i].d.classList.contains('pin'))||ids.find(i=>i.endsWith('-s'))||(tiles[hostId]?hostId:ids[0]);
+  const o={center,hostId,L:[],R:[],B:[]};let k=0;ids.filter(i=>i!==center).forEach(i=>o[['L','R','B'][k++%3]].push(i));return o}
+function layout(){const p=plan();if(!p)return;const g=$('#grid'),L=$('#L'),R=$('#R'),B=$('#B'),C=$('#C');
+  Object.keys(tiles).forEach(i=>{const t=tiles[i].d,to=i===p.center?C:p.L.includes(i)?L:p.R.includes(i)?R:B;if(t.parentNode!==to)to.append(t);t.classList.toggle('host',i===p.hostId)});
+  const hl=p.L.length>0,hr=p.R.length>0;g.style.gridTemplateColumns=(hl?'minmax(0,1fr) ':'')+'minmax(0,2.4fr)'+(hr?' minmax(0,1fr)':'');
+  g.style.gridTemplateRows=p.B.length?'minmax(0,2.2fr) minmax(0,1fr)':'minmax(0,1fr)';
+  L.style.gridColumn=1;C.style.gridColumn=hl?2:1;R.style.gridColumn=hl?3:2;B.style.gridColumn='1/-1';L.style.gridRow=C.style.gridRow=R.style.gridRow=1;B.style.gridRow=2;
+  L.style.display=hl?'':'none';R.style.display=hr?'':'none';B.style.display=p.B.length?'':'none';
+  if(vr&&!$('#vr').hidden)vrBuild()}
+let vr=null;
+const loadThree=()=>window.THREE?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=ok;s.onerror=()=>no(new Error('could not load the 3D engine'));document.head.append(s)});
+function lbl(text,w){const c=document.createElement('canvas');c.width=512;c.height=64;const g=c.getContext('2d');g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,512,64);g.fillStyle='#fff';g.font='32px sans-serif';g.textAlign='center';g.fillText(text.slice(0,26),256,44);
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,w/8),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}))}
+function vrBuild(){if(!vr)return;vr.group.children.slice().forEach(m=>{vr.group.remove(m);m.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}})});
+  const p=plan();if(!p)return;
+  const put=(id,x,y,z,ry,w)=>{const t=tiles[id],h=w*9/16,g=new THREE.Group(),v=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.VideoTexture(t.v),side:THREE.DoubleSide}));
+    if(id==='me')v.scale.x=-1;const l=lbl(t.d.querySelector('.nm').textContent+(id===p.hostId?' 👑':''),w);l.position.y=-h/2-w/16-.02;g.add(v,l);g.position.set(x,y,z);g.rotation.y=ry;vr.group.add(g)};
+  put(p.center,0,2.1,-3.2,0,3.6);
+  p.L.forEach((id,j)=>put(id,-3.7,2.6-j*.98,-2.4,.5,1.6));p.R.forEach((id,j)=>put(id,3.7,2.6-j*.98,-2.4,-.5,1.6));
+  p.B.forEach((id,j)=>put(id,(j-(p.B.length-1)/2)*1.8,.5,-2.5,0,1.6))}
+async function openVr(){await loadThree();$('#vr').hidden=false;
+  if(!vr){const R=new THREE.WebGLRenderer({antialias:true}),c=R.domElement;R.setPixelRatio(Math.min(devicePixelRatio,2));R.xr.enabled=true;$('#vr').prepend(c);c.style.cssText='width:100%;height:100%;display:block';
+    const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0f17);scene.add(new THREE.GridHelper(24,24,0x335577,0x1a2433));const group=new THREE.Group();scene.add(group);
+    const cam=new THREE.PerspectiveCamera(70,1,.1,100);cam.position.set(0,1.6,0);cam.rotation.order='YXZ';let dr=false,lx=0,ly=0;
+    c.onpointerdown=e=>{dr=true;lx=e.clientX;ly=e.clientY};c.onpointerup=()=>dr=false;
+    c.onpointermove=e=>{if(!dr)return;cam.rotation.y-=(e.clientX-lx)*.004;cam.rotation.x=Math.max(-1,Math.min(1,cam.rotation.x-(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY};
+    vr={R,scene,group,cam}}
+  const {R,scene,cam}=vr,sz=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};sz();onresize=sz;
+  vrBuild();R.setAnimationLoop(()=>R.render(scene,cam));
+  try{if(navigator.xr&&await navigator.xr.isSessionSupported('immersive-vr')){const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});R.xr.setReferenceSpaceType('local-floor');await R.xr.setSession(s)}}catch(e){}}
+function closeVr(){if(!vr)return;vr.R.setAnimationLoop(null);const s=vr.R.xr.getSession&&vr.R.xr.getSession();if(s)s.end().catch(()=>{});$('#vr').hidden=true}
+$('#bVr').onclick=async()=>{try{await openVr()}catch(e){toast('VR mode unavailable: '+e.message);$('#vr').hidden=true}};$('#vrx').onclick=closeVr;
+// ---------- more features: waiting room, polls, whiteboard, timer, shortcuts ----------
+let polls=[],wrOn=false,t0=0,unread=0,wbAuto=0,wd=null,wcol='#111111';
+function extra2(){
+  socket.on('vready',d=>{t0=Date.now();wrOn=!!d.wr;polls=d.polls||[]});
+  socket.on('vwait',()=>{$('#msg').textContent='Waiting for the host to let you in…';$('#join').disabled=true});
+  socket.on('vdenied',()=>{alert('The host did not admit you to this meeting.');location='home.html'});
+  socket.on('vwrstate',v=>{wrOn=v;renderPeople();toast('Waiting room '+(v?'on':'off'))});
+  socket.on('vknock',d=>{const e=document.createElement('div'),s=document.createElement('span');s.textContent=d.name+' wants to join';
+    const mkb=(t,ok)=>{const b=document.createElement('button');b.textContent=t;b.className=ok?'':'g';b.onclick=()=>{socket.emit('vadmit',d.sid,ok);e.remove()};return b};e.append(s,mkb('Admit',true),mkb('Deny',false));$('#kn').append(e);toast(d.name+' is waiting')});
+  socket.on('vpolls',l=>{const nw=l.length>polls.length;polls=l;if(!$('#pl').hidden)renderPolls();else if(nw)toast('New poll: '+l[l.length-1].q)});
+  socket.on('vdraw',d=>{if(d.clear){wx.clearRect(0,0,960,540);return}wseg(d.a,d.b,d.c);if(!wbAuto&&$('#wb').hidden){wbAuto=1;$('#wb').hidden=false;toast(d.from+' is drawing on the whiteboard')}});
+  socket.on('vchat',()=>{if($('#side').hidden){unread++;$('#bChat').textContent='💬 '+unread}})}
+function renderPolls(){const p=$('#pl');p.innerHTML='';const h=document.createElement('b');h.textContent='Polls';p.append(h);
+  polls.forEach(o=>{const d=document.createElement('div'),t=document.createElement('div'),tot=Object.keys(o.votes).length;t.textContent=o.q+' · '+o.by;t.style.fontWeight='600';d.append(t);
+    o.opts.forEach((x,i)=>{const n=Object.values(o.votes).filter(v=>v===i).length,b=document.createElement('button');b.className='g'+(o.votes[mySid]===i?' on':'');b.style.cssText='display:block;width:100%;text-align:left;margin:3px 0';
+      b.textContent=x+' · '+n+(tot?' ('+Math.round(n*100/tot)+'%)':'');b.onclick=()=>socket.emit('vvote',{id:o.id,i});d.append(b)});p.append(d)});
+  const q=document.createElement('input'),op=document.createElement('input'),c=document.createElement('button');q.placeholder='Question';op.placeholder='Options, separated by commas';c.textContent='Create poll';
+  c.onclick=()=>{const opts=op.value.split(',').map(x=>x.trim()).filter(Boolean);if(q.value.trim()&&opts.length>1){socket.emit('vpoll',{q:q.value,opts});q.value=op.value=''}else toast('Add a question and at least two options')};p.append(q,op,c)}
+$('#bPoll').onclick=()=>{renderPolls();$('#pl').hidden=!$('#pl').hidden;$('#ppl').hidden=$('#rx').hidden=true};
+['#bPpl','#bRx'].forEach(s=>$(s).addEventListener('click',()=>$('#pl').hidden=true));
+$('#bChat').addEventListener('click',()=>{unread=0;$('#bChat').textContent='💬'});
+const wc=$('#wc'),wx=wc.getContext('2d');wx.lineCap='round';wx.lineWidth=4;
+function wseg(a,b,c){wx.strokeStyle=c;wx.beginPath();wx.moveTo(a[0]*960,a[1]*540);wx.lineTo(b[0]*960,b[1]*540);wx.stroke()}
+const wp=e=>{const r=wc.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+wc.onpointerdown=e=>{wd=wp(e);wc.setPointerCapture(e.pointerId)};wc.onpointerup=()=>wd=null;
+wc.onpointermove=e=>{if(!wd)return;const p=wp(e);wseg(wd,p,wcol);socket.emit('vdraw',{a:wd,b:p,c:wcol});wd=p};
+$('#bWb').onclick=()=>{$('#wb').hidden=!$('#wb').hidden};$('#wbx').onclick=()=>$('#wb').hidden=true;
+$('#wcl').onclick=()=>{wx.clearRect(0,0,960,540);socket.emit('vdraw',{clear:1})};$('#wcol').oninput=e=>wcol=e.target.value;
+setInterval(()=>{if(!t0)return;const s=((Date.now()-t0)/1000)|0,z=n=>String(n).padStart(2,'0');$('#tm').textContent='⏱ '+z(s/3600|0)+':'+z(s/60%60|0)+':'+z(s%60)},1000);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey||$('#call').hidden)return;
+  const sel={m:'.mic',v:'.cam',h:'#bHand',c:'#bChat',w:'#bWb'}[e.key.toLowerCase()];if(sel){const b=document.querySelector('#bar '+sel);b&&b.click()}});
 init();
 </script></body></html>
