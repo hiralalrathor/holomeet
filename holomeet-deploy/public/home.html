@@ -1,8 +1,12 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HoloMeet – Home</title><link rel="stylesheet" href="style.css"></head><body>
-<div class="wrap"><div class="card"><div class="row" style="align-items:center"><div><h1 id="hi"></h1><span class="mut" id="ty"></span></div><button class="g" id="out" style="flex:0">Sign out</button></div></div>
-<div class="card"><h1 style="font-size:20px">Start a meeting</h1><p class="mut">Creates a video call with a shareable code.</p><div class="row"><button id="new">＋ New meeting</button><button id="later" class="g">🔗 Link for later</button></div><div id="inv" class="mut" style="margin-top:10px;word-break:break-all"></div></div>
-<div class="card"><h1 style="font-size:20px">Join a meeting</h1><input id="code" placeholder="Enter code or link (abc-defg-hij)"><div class="err" id="err"></div>
-<div class="row"><button id="join">Join video call</button><button id="holo" class="g">Join in 3D room</button></div></div><div class="card" id="rc" hidden><h1 style="font-size:20px">Recent meetings</h1><div id="rl"></div></div></div>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#673de6"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="site.css"><title>HoloMeet – Home</title></head><body class="app">
+<header class="topbar"><div class="c nav2"><a class="logo dark" href="home.html"><i></i>HoloMeet</a><span class="sp"></span><span class="who"><b id="hi"></b><small id="ty"></small></span><button class="btn o sm" id="out">Sign out</button></div></header>
+<section class="hhero"><div class="c"><h1>Your meetings, one click away</h1><p>Start an instant meeting or jump into one with a code.</p></div></section>
+<main class="c hgrid2">
+<div class="card brand"><div class="ic w">🎥</div><h2>New meeting</h2><p>Start a video call now and invite people with a code or link.</p>
+<div class="btnrow"><button id="new" class="btn w">＋ New meeting</button><button id="later" class="btn ghost">🔗 Link for later</button></div><div id="inv"></div></div>
+<div class="card"><div class="ic">🔑</div><h2>Join a meeting</h2><p class="mut">Enter a code or paste a meeting link.</p><input id="code" placeholder="abc-defg-hij"><div class="err" id="err"></div>
+<div class="btnrow"><button id="join" class="btn">Join video call</button><button id="holo" class="btn o">Join in 3D room</button></div></div>
+<div class="card wide" id="rc" hidden><h2>Recent meetings</h2><div id="rl"></div></div></main>
 <script>
 const $=s=>document.querySelector(s),T=localStorage.getItem('hm_token');let U=null;
 try{U=JSON.parse(localStorage.getItem('hm_user'))}catch(e){}

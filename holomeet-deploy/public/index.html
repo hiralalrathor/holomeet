@@ -1,9 +1,29 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HoloMeet – Sign in</title><link rel="stylesheet" href="style.css"></head><body>
-<div class="wrap"><div class="card"><h1>HoloMeet</h1><p class="mut">Video meetings with 3D holographic rooms.</p>
-<div class="row" id="tabs" style="margin-bottom:10px"><button class="g" data-m="login">Sign in</button><button class="g" data-m="signup">Sign up</button><button class="g" data-m="guest">Guest</button></div>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#673de6"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="site.css"><title>HoloMeet – Meet in video, 3D and VR</title></head><body>
+<header class="hero"><div class="c"><nav><a class="logo" href="#"><i></i>HoloMeet</a><span class="sp"></span><a class="nl" href="#features">Features</a><a class="nl" href="#how">How it works</a><a class="btn w sm" href="#auth">Get started</a></nav>
+<div class="hgrid"><div><span class="pill">✨ New: 3D and VR meeting rooms</span><h1>Meetings that feel like you’re in the same room</h1>
+<p class="lead">HoloMeet brings HD video calls, 3D holographic rooms and a shared whiteboard into one app. No downloads, just a link.</p>
+<div class="btnrow"><a class="btn w" href="#auth">Get started free</a><button class="btn ghost" onclick="setMode('guest');document.getElementById('auth').scrollIntoView({behavior:'smooth'})">Join as guest</button></div>
+<p class="trust">★★★★★ No credit card needed · Works in any browser</p></div>
+<div class="auth" id="auth"><h2>Welcome to HoloMeet</h2><p class="mut">Sign in, create an account, or jump in as a guest.</p>
+<div class="tabs" id="tabs"><button data-m="login">Sign in</button><button data-m="signup">Sign up</button><button data-m="guest">Guest</button></div>
 <input id="name" placeholder="Your name" autocomplete="name"><input id="email" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password">
-<div class="err" id="err"></div><button id="go" style="width:100%">Continue</button></div>
-<p class="mut" style="text-align:center">No account needed: choose Guest to jump in.</p></div>
+<div class="err" id="err"></div><button class="btn full" id="go">Continue</button></div></div></div></header>
+<div class="c"><div class="mock" aria-hidden="true"><div class="mg"><div class="rl"><div class="t a">A</div><div class="t b">S</div></div><div class="t host c1"><b>👑 Host</b>H</div><div class="rl"><div class="t d">R</div><div class="t e">M</div></div></div>
+<div class="mb"><span></span><span></span><span></span><span></span><span class="r"></span><span class="vr">🥽 VR mode</span></div></div></div>
+<section id="features" class="sec"><div class="c"><h2 class="st">Everything you need to meet better</h2><p class="ss">One place for video, collaboration and immersive rooms.</p>
+<div class="fgrid">
+<div class="fc"><div class="ic">🎥</div><h3>HD video meetings</h3><p>Up to 8 people with mic, camera, screen sharing and an active speaker highlight.</p></div>
+<div class="fc"><div class="ic">🌄</div><h3>Virtual backgrounds</h3><p>Blur your room or swap in a colourful backdrop or your own image.</p></div>
+<div class="fc"><div class="ic">🥽</div><h3>3D and VR mode</h3><p>Step into a 3D room with your host in the centre, on a screen or in a headset.</p></div>
+<div class="fc"><div class="ic">🎨</div><h3>Shared whiteboard</h3><p>Draw together and add images, PDFs, Word or slides for everyone to mark up.</p></div>
+<div class="fc"><div class="ic">📊</div><h3>Polls and reactions</h3><p>Run quick polls, send emoji reactions and turn on live captions.</p></div>
+<div class="fc"><div class="ic">🔒</div><h3>Host controls</h3><p>A waiting room, mute everyone and remove anyone who should not be there.</p></div></div></div></section>
+<section id="how" class="sec soft"><div class="c"><h2 class="st">Start in three steps</h2><p class="ss">From zero to your first call in under a minute.</p>
+<div class="steps"><div class="step"><b>1</b><h3>Sign in or join as guest</h3><p>Create an account, or use a guest name with nothing to install.</p></div>
+<div class="step"><b>2</b><h3>Create a meeting</h3><p>Get a code or a link and share it with your team.</p></div>
+<div class="step"><b>3</b><h3>Meet your way</h3><p>Use video, jump into the 3D room or put on a VR headset.</p></div></div></div></section>
+<section class="c"><div class="cta"><h2>Ready to meet differently?</h2><p>Join HoloMeet today. It is free to start.</p><a class="btn w" href="#auth">Get started free</a></div></section>
+<footer class="c foot"><a class="logo dark" href="#"><i></i>HoloMeet</a><span class="mut">© HoloMeet. Video, 3D and VR meetings.</span></footer>
 <script>
 const $=s=>document.querySelector(s);let mode='login';
 try{const u=JSON.parse(localStorage.getItem('hm_user')||'null');if(u&&u.exp>Date.now()&&localStorage.getItem('hm_token'))location.replace('home.html')}catch(e){}
