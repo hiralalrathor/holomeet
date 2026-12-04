@@ -9,3 +9,4 @@ More: waiting room (host admits), polls, shared whiteboard, meeting timer, unrea
 More: waiting room (host admits), polls, shared whiteboard, meeting timer, unread chat badge, keyboard shortcuts (M mic, V camera, H hand, C chat, W board), auth rate limiting.
 Whiteboard: add image/PDF/DOCX/PPTX(text)/text files that everyone can see and draw on. Joining needs host approval (waiting room on by default); the meeting creator is always host.
 Theme: purple app-landing style (site.css for landing/home, style.css dark-purple for meetings).
+VR eye control: webcam iris tracking (laptop/phone) swings the VR dashboard left/right.

@@ -24,6 +24,7 @@ video{width:100%;background:#000;display:block;object-fit:cover}#pv{border-radiu
 #kn{position:fixed;top:56px;right:14px;z-index:8;display:flex;flex-direction:column;gap:6px}#kn>div{background:var(--card);padding:10px;border-radius:10px;display:flex;gap:6px;align-items:center}
 #wb{position:fixed;left:14px;right:14px;top:56px;bottom:76px;background:var(--card);border-radius:12px;padding:10px;z-index:25;display:flex;flex-direction:column;gap:8px;align-items:center;min-height:0}
 #wbox{position:relative;width:min(100%,calc((100vh - 230px)*16/9));aspect-ratio:16/9;background:#fff;border-radius:8px;overflow:hidden}#wbox canvas{position:absolute;inset:0;width:100%;height:100%}#wc{touch-action:none;cursor:crosshair}#wpg[hidden]{display:none}
+#vrt{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;z-index:2;background:#000a;padding:8px 12px;border-radius:14px;flex-wrap:wrap;justify-content:center;max-width:94vw}#vrt button{position:static;padding:8px 12px}#vrg{color:#fff;font-size:13px;min-width:120px}
 </style></head><body>
 <div id="pre"><h1>Ready to join?</h1><p class="mut">Meeting <b id="pcode"></b></p><video id="pv" autoplay muted playsinline></video>
 <div class="row" style="margin:10px 0"><button class="g mic">🎙 Mic on</button><button class="g cam">📷 Camera on</button></div>
@@ -33,7 +34,8 @@ video{width:100%;background:#000;display:block;object-fit:cover}#pv{border-radiu
 <div id="bar"><button class="mic">🎙</button><button class="cam">📷</button><button id="bShare">🖥 Present</button><button id="bHand">✋</button><button id="bFx">✨ Effects</button><button id="bRx">😊</button><button id="bCc">CC</button><button id="bRec">⏺ Record</button><button id="bPpl">👥</button><button id="bPoll">📊</button><button id="bWb">🎨</button><button id="bChat">💬</button><button id="bLeave" class="off">Leave</button><button id="bVr">🥽 VR mode</button></div></div>
 <div id="side" hidden><div id="log"></div><input id="ci" placeholder="Send a message" maxlength="500"></div></div>
 <div id="rx" class="pop" hidden></div><div id="ppl" class="pop" hidden></div><div id="cap"></div><div id="toast"></div>
-<div id="vr" hidden><span id="vrh">Drag to look around. Wearing a headset? Put it on to enter full VR.</span><button class="off" id="vrx">✕ Exit VR</button></div>
+<div id="vr" hidden><span id="vrh">Drag to look around. Wearing a headset? Put it on to enter full VR.</span><button class="off" id="vrx">✕ Exit VR</button>
+<div id="vrt"><button id="vre">👁 Eye control: off</button><button id="vrc" hidden>⌖ Recenter</button><button id="vri" hidden>⇄ Invert</button><span id="vrg"></span></div></div>
 <div id="pl" class="pop" hidden></div><div id="kn"></div>
 <div id="wb" hidden><div id="wbox"><canvas id="wbg" width="960" height="540"></canvas><canvas id="wc" width="960" height="540"></canvas></div>
 <div class="row" style="flex:none;align-items:center;flex-wrap:wrap"><input type="color" id="wcol" value="#111111" style="flex:0;width:50px;padding:2px"><button class="g" id="wfile">📎 Add file</button><input type="file" id="wf" hidden accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv">
@@ -191,7 +193,7 @@ async function openVr(){await loadThree();$('#vr').hidden=false;
   const {R,scene,cam}=vr,sz=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};sz();onresize=sz;
   vrBuild();R.setAnimationLoop(()=>R.render(scene,cam));
   try{if(navigator.xr&&await navigator.xr.isSessionSupported('immersive-vr')){const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});R.xr.setReferenceSpaceType('local-floor');await R.xr.setSession(s)}}catch(e){}}
-function closeVr(){if(!vr)return;vr.R.setAnimationLoop(null);const s=vr.R.xr.getSession&&vr.R.xr.getSession();if(s)s.end().catch(()=>{});$('#vr').hidden=true}
+function closeVr(){eyeStop();if(!vr)return;vr.R.setAnimationLoop(null);const s=vr.R.xr.getSession&&vr.R.xr.getSession();if(s)s.end().catch(()=>{});$('#vr').hidden=true}
 $('#bVr').onclick=async()=>{try{await openVr()}catch(e){toast('VR mode unavailable: '+e.message);$('#vr').hidden=true}};$('#vrx').onclick=closeVr;
 // ---------- more features: waiting room, polls, whiteboard, timer, shortcuts ----------
 let polls=[],wrOn=false,t0=0,unread=0,wbAuto=0,wd=null,wcol='#111111';
@@ -265,5 +267,29 @@ $('#wrm').onclick=()=>{wdoc=null;$('#wpg').hidden=true;showBg(null);socket.emit(
 setInterval(()=>{if(!t0)return;const s=((Date.now()-t0)/1000)|0,z=n=>String(n).padStart(2,'0');$('#tm').textContent='⏱ '+z(s/3600|0)+':'+z(s/60%60|0)+':'+z(s%60)},1000);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey||$('#call').hidden)return;
   const sel={m:'.mic',v:'.cam',h:'#bHand',c:'#bChat',w:'#bWb'}[e.key.toLowerCase()];if(sel){const b=document.querySelector('#bar '+sel);b&&b.click()}});
+// ---------- VR eye control: webcam iris tracking swings the dashboard left / right ----------
+const eye={on:false,lm:null,vid:null,timer:null,base:null,cal:[],gx:0,dir:1};
+async function eyeStart(){
+  if(!cam||!camOn)throw new Error('turn your camera on first');
+  if(!eye.lm){const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',{FaceLandmarker,FilesetResolver}=await import(V+'/+esm');
+    eye.lm=await FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(V+'/wasm'),{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},runningMode:'VIDEO',numFaces:1})}
+  if(!eye.vid){eye.vid=document.createElement('video');eye.vid.muted=true;eye.vid.playsInline=true}
+  eye.vid.srcObject=new MediaStream([cam]);await eye.vid.play();eye.on=true;eye.base=null;eye.cal=[];eye.timer=setInterval(eyeTick,50)}
+function eyeStop(){clearInterval(eye.timer);eye.on=false;eye.gx=0;if(vr)vr.group.rotation.y=0;$('#vre').textContent='👁 Eye control: off';$('#vrc').hidden=$('#vri').hidden=true;$('#vrg').textContent=''}
+function eyeTick(){
+  if(!vr||$('#vr').hidden||vr.R.xr.isPresenting)return;
+  let target=0;
+  try{const r=eye.lm.detectForVideo(eye.vid,performance.now()),L=r.faceLandmarks&&r.faceLandmarks[0];
+    if(L&&L.length>473){
+      const rr=(L[468].x-L[33].x)/(L[133].x-L[33].x),rl=(L[473].x-L[362].x)/(L[263].x-L[362].x),ratio=(rr+rl)/2;
+      if(eye.base===null){eye.cal.push(ratio);if(eye.cal.length<20){$('#vrg').textContent='Look straight at the screen…';return}eye.base=eye.cal.reduce((a,b)=>a+b)/eye.cal.length}
+      let g=Math.max(-1,Math.min(1,(eye.base-ratio)/.1));g=Math.abs(g)<.25?0:Math.sign(g)*(Math.abs(g)-.25)/.75;target=g}}catch(e){}
+  eye.gx+=(target-eye.gx)*.2;vr.group.rotation.y=-eye.gx*eye.dir*.6;
+  $('#vrg').textContent='👁 '+(Math.abs(eye.gx)<.1?'centre':eye.gx<0?'looking left':'looking right')}
+$('#vre').onclick=async()=>{if(eye.on)return eyeStop();
+  try{$('#vre').textContent='Loading…';await eyeStart();$('#vre').textContent='👁 Eye control: on';$('#vrc').hidden=$('#vri').hidden=false}
+  catch(e){eyeStop();toast('Eye control unavailable: '+e.message)}};
+$('#vrc').onclick=()=>{eye.base=null;eye.cal=[]};
+$('#vri').onclick=()=>{eye.dir*=-1;toast(eye.dir>0?'Dashboard follows your gaze':'Dashboard moves opposite to your gaze')};
 init();
 </script></body></html>

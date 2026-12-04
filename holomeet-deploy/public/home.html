@@ -1,26 +1,81 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#673de6"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="site.css"><title>HoloMeet – Home</title></head><body class="app">
 <header class="topbar"><div class="c nav2"><a class="logo dark" href="home.html"><i></i>HoloMeet</a><span class="sp"></span><span class="who"><b id="hi"></b><small id="ty"></small></span><button class="btn o sm" id="out">Sign out</button></div></header>
-<section class="hhero"><div class="c"><h1>Your meetings, one click away</h1><p>Start an instant meeting or jump into one with a code.</p></div></section>
+<section class="hhero"><div class="c"><h1>Your meetings, one click away</h1><p>Start an instant meeting, schedule one for later, or join with a code.</p></div></section>
 <main class="c hgrid2">
-<div class="card brand"><div class="ic w">🎥</div><h2>New meeting</h2><p>Start a video call now and invite people with a code or link.</p>
-<div class="btnrow"><button id="new" class="btn w">＋ New meeting</button><button id="later" class="btn ghost">🔗 Link for later</button></div><div id="inv"></div></div>
+<div class="card brand"><div class="ic w">🎥</div><h2>Instant meeting</h2><p>Start a video call right now and invite people with a code or link.</p>
+<div class="btnrow"><button id="new" class="btn w">＋ Start an instant meeting</button><button id="later" class="btn ghost">🗓 Create a meeting for later</button></div></div>
 <div class="card"><div class="ic">🔑</div><h2>Join a meeting</h2><p class="mut">Enter a code or paste a meeting link.</p><input id="code" placeholder="abc-defg-hij"><div class="err" id="err"></div>
-<div class="btnrow"><button id="join" class="btn">Join video call</button><button id="holo" class="btn o">Join in 3D room</button></div></div>
+<div class="btnrow"><button id="join" class="btn">Join video call</button></div></div>
+<div class="card wide" id="sc" hidden><h2>Scheduled meetings</h2><div id="sl"></div></div>
 <div class="card wide" id="rc" hidden><h2>Recent meetings</h2><div id="rl"></div></div></main>
+
+<div class="modal" id="md" hidden><div class="mbox">
+<div id="mform"><h2>Create a meeting for later</h2><p class="mut">Pick a date and time. You get a link to share and can add it to your calendar.</p>
+<label for="mt">Title</label><input id="mt" placeholder="Team sync" maxlength="60">
+<div class="two"><div><label for="mdte">Date</label><input id="mdte" type="date"></div><div><label for="mtm">Time</label><input id="mtm" type="time"></div></div>
+<div class="two"><div><label for="mdur">Duration</label><select id="mdur"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select></div>
+<div><label for="mrep">Repeat</label><select id="mrep"><option value="">Does not repeat</option><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option></select></div></div>
+<label for="mg">Invite people (emails, optional)</label><input id="mg" placeholder="ana@example.com, ben@example.com">
+<label for="mds">Description (optional)</label><textarea id="mds" maxlength="300" placeholder="Agenda or notes"></textarea>
+<div class="err" id="merr"></div><div class="btnrow"><button class="btn" id="mok">Create meeting</button><button class="btn o" id="mno">Cancel</button></div></div>
+<div id="mres" hidden><h2>✅ Your meeting is ready</h2><p id="mrt" style="margin:6px 0 0;font-weight:600"></p><p class="mut" id="mrw" style="margin:0"></p>
+<div class="lk" id="mrl"></div><div class="btnrow"><button class="btn" id="mcp">📋 Copy invite</button><a class="btn o" id="mgc" target="_blank" rel="noopener">📅 Add to Google Calendar</a>
+<button class="btn o" id="mics">⬇ Download .ics</button><a class="btn o" id="mml">✉ Email invite</a><button class="btn o" id="mdn">Done</button></div></div>
+</div></div>
 <script>
 const $=s=>document.querySelector(s),T=localStorage.getItem('hm_token');let U=null;
 try{U=JSON.parse(localStorage.getItem('hm_user'))}catch(e){}
-if(!U||!T||U.exp<Date.now()){localStorage.clear();location.replace('index.html')}
+const signout=()=>{localStorage.removeItem('hm_token');localStorage.removeItem('hm_user');location.replace('index.html')};
+if(!U||!T||U.exp<Date.now())signout();
 $('#hi').textContent='Hi, '+U.name;$('#ty').textContent=U.type==='guest'?'Guest session':'Signed in';
-$('#out').onclick=()=>{localStorage.clear();location='index.html'};
-$('#new').onclick=async()=>{const r=await fetch('/api/rooms',{method:'POST',headers:{Authorization:'Bearer '+T}});const d=await r.json();
- if(!r.ok){localStorage.clear();return location='index.html'}location='meet.html?r='+d.code};
+$('#out').onclick=signout;
+async function mkRoom(){const r=await fetch('/api/rooms',{method:'POST',headers:{Authorization:'Bearer '+T}});const d=await r.json();if(!r.ok){signout();throw new Error('auth')}return d.code}
+$('#new').onclick=async()=>{location='meet.html?r='+await mkRoom()};
 function code(){let v=$('#code').value.trim().toLowerCase();const m=v.match(/[?&]r=([a-z0-9-]+)/)||v.match(/#([a-z0-9-]+)/);if(m)v=m[1];
  if(!/^[a-z0-9-]{3,24}$/.test(v)){$('#err').textContent='Enter a valid meeting code.';return null}return v}
 $('#join').onclick=()=>{const c=code();if(c)location='meet.html?r='+c};
-$('#holo').onclick=()=>{const c=code();if(c)location='holo.html#'+c};
-$('#later').onclick=async()=>{const r=await fetch('/api/rooms',{method:'POST',headers:{Authorization:'Bearer '+T}});const d=await r.json();if(!r.ok)return;const l=location.origin+'/meet.html?r='+d.code;
- $('#inv').innerHTML='';const t=document.createElement('span');t.textContent=l+'  ';const b=document.createElement('button');b.className='g';b.textContent='Copy invite';
- b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText('Join my HoloMeet meeting: '+l);b.textContent='✓ Copied'};$('#inv').append(t,b)};
-try{const r=JSON.parse(localStorage.getItem('hm_recent')||'[]');if(r.length){$('#rc').hidden=false;r.forEach(x=>{const b=document.createElement('button');b.className='g';b.style.margin='3px';b.textContent=x.code;b.onclick=()=>location='meet.html?r='+x.code;$('#rl').append(b)})}}catch(e){}
+// ---------- scheduled meetings ----------
+const SK='hm_sched',link=c=>location.origin+'/meet.html?r='+c;
+const load=()=>{try{return JSON.parse(localStorage.getItem(SK)||'[]')}catch(e){return[]}},save=l=>localStorage.setItem(SK,JSON.stringify(l));
+const fmt=s=>new Date(s).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),REP={DAILY:'daily',WEEKLY:'weekly',MONTHLY:'monthly'};
+const invite=m=>'You are invited to a HoloMeet meeting\n'+m.title+'\nWhen: '+fmt(m.start)+' ('+m.dur+' min'+(m.rep?', repeats '+REP[m.rep]:'')+')\nJoin: '+link(m.code)+'\nMeeting code: '+m.code+(m.desc?'\n\n'+m.desc:'');
+function gcal(m){const s=new Date(m.start),e=new Date(s.getTime()+m.dur*60000);
+ return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(m.title)+'&dates='+stamp(s)+'/'+stamp(e)+'&details='+encodeURIComponent(invite(m))+'&location='+encodeURIComponent(link(m.code))+(m.rep?'&recur='+encodeURIComponent('RRULE:FREQ='+m.rep):'')+(m.guests?'&add='+encodeURIComponent(m.guests):'')}
+function ics(m){const s=new Date(m.start),e=new Date(s.getTime()+m.dur*60000),esc=t=>String(t).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+ const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//HoloMeet//EN','BEGIN:VEVENT','UID:'+m.code+'@holomeet','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(s),'DTEND:'+stamp(e)].concat(m.rep?['RRULE:FREQ='+m.rep]:[],['SUMMARY:'+esc(m.title),'DESCRIPTION:'+esc(invite(m)),'LOCATION:'+esc(link(m.code)),'URL:'+link(m.code),'END:VEVENT','END:VCALENDAR']).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='holomeet-'+m.code+'.ics';a.click()}
+const mail=m=>'mailto:'+encodeURIComponent(m.guests||'').replace(/%2C/g,',').replace(/%40/g,'@')+'?subject='+encodeURIComponent('Invitation: '+m.title)+'&body='+encodeURIComponent(invite(m));
+function copy(t,b){navigator.clipboard&&navigator.clipboard.writeText(t);if(b){const o=b.textContent;b.textContent='✓ Copied';setTimeout(()=>b.textContent=o,1500)}}
+function renderSched(){const all=load().filter(m=>new Date(m.start).getTime()+m.dur*6e4>Date.now()-864e5||m.rep).sort((a,b)=>new Date(a.start)-new Date(b.start)).slice(0,10);save(all);
+ $('#sc').hidden=!all.length;const box=$('#sl');box.innerHTML='';
+ all.forEach(m=>{const st=new Date(m.start).getTime(),en=st+m.dur*6e4,now=Date.now(),live=now>=st-6e5&&now<=en,ended=now>en&&!m.rep;
+  const row=document.createElement('div');row.className='srow';if(ended)row.style.opacity='.55';
+  const info=document.createElement('div');info.className='info';const b=document.createElement('b');b.textContent=m.title;
+  const w=document.createElement('span');w.className='mut';w.textContent=fmt(m.start)+' · '+m.dur+' min'+(m.rep?' · repeats '+REP[m.rep]:'')+' · '+m.code+' ';
+  const bd=document.createElement('span');bd.className='badge'+(live?' live':'');bd.textContent=live?'Live now':ended?'Ended':'Upcoming';info.append(b,w,bd);
+  const mk=(t,fn,cls)=>{const x=document.createElement('button');x.className=cls||'g';x.textContent=t;x.onclick=()=>fn(x);return x};
+  row.append(info,mk('Join',()=>location='meet.html?r='+m.code,'btn sm'),mk('Copy invite',x=>copy(invite(m),x)),mk('📅',()=>window.open(gcal(m),'_blank','noopener')),mk('✕',()=>{save(load().filter(z=>z.code!==m.code));renderSched()}));
+  box.append(row)})}
+renderSched();
+let cur=null;
+function two(n){return String(n).padStart(2,'0')}
+$('#later').onclick=()=>{const d=new Date(Date.now()+36e5);d.setMinutes(Math.ceil(d.getMinutes()/15)*15,0,0);
+ $('#mdte').value=d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());$('#mtm').value=two(d.getHours())+':'+two(d.getMinutes());
+ $('#mt').value='';$('#mg').value='';$('#mds').value='';$('#mrep').value='';$('#mdur').value='60';$('#merr').textContent='';$('#mform').hidden=false;$('#mres').hidden=true;$('#md').hidden=false;$('#mt').focus()};
+const closeM=()=>{$('#md').hidden=true};$('#mno').onclick=closeM;$('#mdn').onclick=closeM;
+$('#md').addEventListener('click',e=>{if(e.target.id==='md')closeM()});addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+$('#mok').onclick=async()=>{const start=new Date($('#mdte').value+'T'+$('#mtm').value);
+ if(isNaN(start))return $('#merr').textContent='Choose a date and time.';
+ if(start.getTime()<Date.now()-3e5)return $('#merr').textContent='That time is in the past.';
+ const guests=$('#mg').value.split(',').map(x=>x.trim()).filter(x=>/^\S+@\S+\.\S+$/.test(x)).join(',');
+ if($('#mg').value.trim()&&!guests)return $('#merr').textContent='Enter valid email addresses separated by commas.';
+ $('#mok').disabled=true;try{const c=await mkRoom();
+  cur={code:c,title:$('#mt').value.trim()||'Meeting with '+U.name,start:start.toISOString(),dur:+$('#mdur').value,rep:$('#mrep').value,guests,desc:$('#mds').value.trim()};
+  save(load().concat(cur));renderSched();
+  $('#mrt').textContent=cur.title;$('#mrw').textContent=fmt(cur.start)+' · '+cur.dur+' min'+(cur.rep?' · repeats '+REP[cur.rep]:'');$('#mrl').textContent=link(c)+'  (code: '+c+')';
+  $('#mgc').href=gcal(cur);$('#mml').href=mail(cur);$('#mform').hidden=true;$('#mres').hidden=false}catch(e){$('#merr').textContent='Could not create the meeting. Try again.'}
+ $('#mok').disabled=false};
+$('#mcp').onclick=e=>copy(invite(cur),e.target);$('#mics').onclick=()=>ics(cur);
+try{const r=JSON.parse(localStorage.getItem('hm_recent')||'[]');if(r.length){$('#rc').hidden=false;r.forEach(x=>{const b=document.createElement('button');b.className='g';b.style.margin='4px 6px 4px 0';b.textContent=x.code;b.onclick=()=>location='meet.html?r='+x.code;$('#rl').append(b)})}}catch(e){}
 </script></body></html>
